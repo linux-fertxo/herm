@@ -43,7 +43,13 @@ export function prepare(method: string, original: Record<string, unknown>, contr
     if (!subscription) throw new Error(`no subscription for session ${params.session_id}`)
     params.execution_generation = subscription.generation
   }
-  if (method === "prompt.submit") params.input_id ??= crypto.randomUUID()
+  if (method === "prompt.submit") {
+    params.input_id ??= crypto.randomUUID()
+    // The clarify card answers a whole question batch over one `clarify` request (clarify.lock).
+    // Without this the gateway delivers one `clarify.request` event per question instead, and this
+    // client has no handler for that event: the question never renders and the tool times out.
+    params.clarify_batch ??= true
+  }
   return { method, params }
 }
 
